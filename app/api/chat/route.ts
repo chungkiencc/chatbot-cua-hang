@@ -18,14 +18,15 @@ export async function POST(req: NextRequest) {
     const sheetData = await getStoreKnowledgeBase();
 
     const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Cửa Hàng";
-    const storePhone = process.env.NEXT_PUBLIC_STORE_HOTLINE || "";
-    const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS || "";
+    const storePhone = process.env.NEXT_PUBLIC_STORE_HOTLINE || "Hotline Cửa Hàng";
+    const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS || "Địa Chỉ Cửa Hàng";
 
-    // 2. Gọi Gemini AI xử lý và so khớp ngữ nghĩa
+    // 2. Gọi Gemini AI xử lý và so khớp ngữ nghĩa (kèm fallback thông minh từ Sheet)
     const answer = await generateStoreAnswer({
       userMessage: message.trim(),
       history: history as ChatMessage[],
       knowledgeText: sheetData.rawText,
+      faqs: sheetData.faqs,
       storeName,
       storePhone,
       storeAddress,
@@ -36,7 +37,6 @@ export async function POST(req: NextRequest) {
       source: sheetData.source,
       lastUpdated: sheetData.lastUpdated,
       faqCount: sheetData.faqs.length,
-      hasError: !!sheetData.error,
     });
   } catch (error: any) {
     console.error("Lỗi API /api/chat:", error);

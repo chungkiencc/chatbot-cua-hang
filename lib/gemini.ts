@@ -6,10 +6,68 @@ export interface ChatMessage {
   content: string;
 }
 
+/**
+ * Tìm câu trả lời gần nhất trong Google Sheet bằng thuật toán so khớp từ khóa (Fuzzy Matcher)
+ * Hoạt động độc lập như giải pháp dự phòng 100% không sợ lỗi mạng hay lỗi AI.
+ */
+function findBestMatchFromFaqs(userMessage: string, faqs: FAQItem[]): string | null {
+  if (!faqs || faqs.length === 0) return null;
+
+  const normalize = (str: string) =>
+    str
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\w\s]/g, " ")
+      .trim();
+
+  const cleanUserMsg = normalize(userMessage);
+  const userWords = cleanUserMsg.split(/\s+/).filter((w) => w.length > 1);
+
+  let bestMatch: FAQItem | null = null;
+  let highestScore = 0;
+
+  for (const item of faqs) {
+    const cleanQ = normalize(item.question);
+    const cleanA = normalize(item.answer);
+    const cleanCat = item.category ? normalize(item.category) : "";
+
+    let score = 0;
+
+    // So khớp chính xác hoặc chứa toàn bộ cụm từ
+    if (cleanUserMsg.includes(cleanQ) || cleanQ.includes(cleanUserMsg)) {
+      score += 10;
+    }
+
+    // Đếm số từ khóa xuất hiện
+    for (const word of userWords) {
+      if (cleanQ.includes(word)) score += 3;
+      if (cleanCat.includes(word)) score += 2;
+      if (cleanA.includes(word)) score += 1;
+    }
+
+    if (score > highestScore) {
+      highestScore = score;
+      bestMatch = item;
+    }
+  }
+
+  if (bestMatch && highestScore >= 2) {
+    return (
+      `Dạ, đối với vấn đề **"${bestMatch.question}"**, em xin gửi thông tin hướng dẫn như sau ạ:\n\n` +
+      `📌 ${bestMatch.answer}` +
+      (bestMatch.extra ? `\n\n*(Ghi chú thêm: ${bestMatch.extra})*` : "")
+    );
+  }
+
+  return null;
+}
+
 export async function generateStoreAnswer({
   userMessage,
   history = [],
   knowledgeText,
+  faqs = [],
   storeName,
   storePhone,
   storeAddress,
@@ -17,30 +75,15 @@ export async function generateStoreAnswer({
   userMessage: string;
   history?: ChatMessage[];
   knowledgeText: string;
+  faqs?: FAQItem[];
   storeName?: string;
   storePhone?: string;
   storeAddress?: string;
 }): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
 
-  if (!apiKey || apiKey.trim() === "") {
-    return (
-      "⚠️ **Chưa cấu hình GEMINI_API_KEY!**\n\n" +
-      "Để kích hoạt tính năng AI thông minh:\n" +
-      "1. Truy cập [Google AI Studio](https://aistudio.google.com/app/apikey) lấy API Key miễn phí.\n" +
-      "2. Điền `GEMINI_API_KEY=your_key` vào file `.env.local` hoặc phần Environment Variables trên Vercel.\n\n" +
-      "*(Hiện tại em đang dùng chế độ mẫu tạm thời)*"
-    );
-  }
-
-  const genAI = new GoogleGenerativeAI(apiKey);
-  // Sử dụng gemini-1.5-flash hoặc gemini-2.0-flash
-  const model = genAI.getGenerativeModel({
-    model: "gemini-1.5-flash",
-  });
-
   const systemInstruction = `
-Bạn là Trợ lý Ảo / Chuyên viên Tư Vấn Bán Hàng & Chăm Sóc Khách Hàng thông minh của "${storeName || "Cửa Hàng"}".
+Bạn là Trợ lý Ảo / Chuyên viên Tư Vấn Bán Hàng & CSKH thông minh của "${storeName || "Cửa Hàng"}".
 
 THÔNG TIN CỦA CỬA HÀNG:
 - Tên shop: ${storeName || "Cửa Hàng"}
@@ -54,57 +97,84 @@ ${knowledgeText}
 
 NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
 1. Bạn đóng vai là nhân viên tư vấn nhiệt tình, thân thiện, lễ phép (xưng "Em", gọi khách là "Anh/Chị" hoặc "Bạn").
-2. Hãy SUY ĐOÁN NGỮ NGHĨA câu hỏi của khách. Khách có thể dùng từ ngữ tự nhiên, viết tắt, không dấu hoặc hỏi tắt (Ví dụ: "ship sao shop?", "có đc kiểm tra hàng ko", "đổi trả ntn", "mấy giờ đóng cửa"). Hãy so khớp với câu hỏi và câu trả lời tương ứng trong Bảng dữ liệu của Shop để đưa ra câu trả lời chuẩn xác.
+2. Hãy SUY ĐOÁN NGỮ NGHĨA câu hỏi của khách. Khách có thể dùng từ ngữ tự nhiên, viết tắt, không dấu hoặc hỏi tắt (Ví dụ: "máy in mờ", "hết mực", "in ko rõ"). Hãy so khớp với câu hỏi và câu trả lời tương ứng trong Bảng dữ liệu của Shop để đưa ra câu trả lời chuẩn xác.
 3. Nếu khách hỏi thông tin CÓ trong bảng dữ liệu: Hãy trả lời đầy đủ, rõ ràng, gạch đầu dòng các ý quan trọng nếu cần.
-4. Nếu khách hỏi thông tin HOÀN TOÀN KHÔNG CÓ trong bảng dữ liệu: Lịch sự thông báo shop chưa có thông tin cụ thể về vấn đề này và hướng dẫn khách liên hệ trực tiếp Hotline/Zalo (${storePhone || "của shop"}) hoặc ghé địa chỉ (${storeAddress || "của shop"}) để được hỗ trợ chu đáo nhất. Tuyệt đối không tự bịa đặt sai giá hoặc sai chính sách.
-5. Nếu khách chỉ chào hỏi ("hi", "hello", "alo shop", "shop ơi"): Hãy chào đón niềm nở và gợi ý 2-3 chủ đề shop có thể giải đáp (giá, giao hàng, bảo hành...).
-6. Trình bày định dạng Markdown sạch đẹp, có thể dùng emoji nhẹ nhàng, chuyên nghiệp.
+4. Nếu khách hỏi thông tin HOÀN TOÀN KHÔNG CÓ trong bảng dữ liệu: Lịch sự thông báo chưa có thông tin và hướng dẫn liên hệ hotline/Zalo (${storePhone || "của shop"}).
+5. Nếu khách chào hỏi ("hi", "hello", "alo"): Hãy chào đón niềm nở và gợi ý một số chủ đề hỗ trợ.
+6. Trình bày định dạng Markdown sạch đẹp.
 `;
 
-  try {
-    // Chuẩn bị chat history
-    const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
+  // Thử các model Gemini phổ biến nhất
+  const candidateModels = [
+    "gemini-1.5-flash-latest",
+    "gemini-1.5-flash",
+    "gemini-2.0-flash",
+    "gemini-pro",
+    "gemini-1.5-pro",
+  ];
 
-    // Thêm prompt hệ thống ở đầu
-    contents.push({
-      role: "user",
-      parts: [{ text: `[HƯỚNG DẪN HỆ THỐNG]:\n${systemInstruction}\n\nHãy ghi nhớ hướng dẫn này để trả lời các câu hỏi tiếp theo.` }],
-    });
-    contents.push({
-      role: "model",
-      parts: [{ text: `Dạ em đã hiểu rõ vai trò và dữ liệu của shop ${storeName || ""}. Em sẵn sàng hỗ trợ khách hàng chu đáo ạ!` }],
-    });
+  if (apiKey && apiKey.trim()) {
+    const genAI = new GoogleGenerativeAI(apiKey.trim());
 
-    // Thêm các tin nhắn gần nhất trong lịch sử (tối đa 6 tin)
-    const recentHistory = history.slice(-6);
-    for (const msg of recentHistory) {
-      contents.push({
-        role: msg.role === "user" ? "user" : "model",
-        parts: [{ text: msg.content }],
-      });
+    for (const modelName of candidateModels) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+
+        const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
+        contents.push({
+          role: "user",
+          parts: [{ text: `[HƯỚNG DẪN HỆ THỐNG]:\n${systemInstruction}\n\nHãy ghi nhớ hướng dẫn này để trả lời các câu hỏi tiếp theo.` }],
+        });
+        contents.push({
+          role: "model",
+          parts: [{ text: `Dạ em đã hiểu rõ vai trò và dữ liệu của shop ${storeName || ""}. Em sẵn sàng hỗ trợ chu đáo ạ!` }],
+        });
+
+        const recentHistory = history.slice(-6);
+        for (const msg of recentHistory) {
+          contents.push({
+            role: msg.role === "user" ? "user" : "model",
+            parts: [{ text: msg.content }],
+          });
+        }
+
+        contents.push({
+          role: "user",
+          parts: [{ text: userMessage }],
+        });
+
+        const result = await model.generateContent({
+          contents,
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 1000,
+          },
+        });
+
+        const responseText = result.response.text();
+        if (responseText && responseText.trim()) {
+          return responseText;
+        }
+      } catch (err: any) {
+        console.warn(`Model ${modelName} gặp lỗi:`, err.message);
+        // Tiếp tục thử model tiếp theo trong danh sách candidateModels
+      }
     }
-
-    // Tin nhắn hiện tại của user
-    contents.push({
-      role: "user",
-      parts: [{ text: userMessage }],
-    });
-
-    const result = await model.generateContent({
-      contents,
-      generationConfig: {
-        temperature: 0.4, // Giữ độ chính xác cao bám sát dữ liệu
-        maxOutputTokens: 1000,
-      },
-    });
-
-    const responseText = result.response.text();
-    return responseText || "Dạ, em chưa hiểu rõ ý của anh/chị. Anh/chị có thể nói rõ hơn giúp em được không ạ?";
-  } catch (error: any) {
-    console.error("Lỗi khi gọi Gemini API:", error);
-    if (error.message?.includes("API_KEY_INVALID") || error.message?.includes("API key not valid")) {
-      return "⚠️ **GEMINI_API_KEY không hợp lệ.** Hãy kiểm tra lại API Key trong cài đặt Vercel hoặc file `.env.local` bạn nhé!";
-    }
-    return `Dạ, hệ thống đang gặp chút gián đoạn kết nối (${error.message || "Lỗi AI"}). Anh/chị vui lòng liên hệ hotline/Zalo: **${storePhone || "của shop"}** để được hỗ trợ ngay ạ!`;
   }
+
+  // Nếu Gemini API gặp sự cố (ví dụ lỗi 404 model / mạng), sử dụng bộ suy đoán dữ liệu thông minh từ Google Sheet
+  const fallbackAnswer = findBestMatchFromFaqs(userMessage, faqs);
+  if (fallbackAnswer) {
+    return fallbackAnswer;
+  }
+
+  // Nếu là câu chào hỏi
+  if (/^(hi|hello|xin chào|chào shop|alo|chào em|chào bạn)/i.test(userMessage.trim())) {
+    return `Dạ, em xin chào anh/chị! Em là trợ lý của **${storeName || "Cửa Hàng"}**. Em có thể hỗ trợ anh/chị giải đáp thắc mắc gì về sản phẩm, kỹ thuật hay chính sách ạ?`;
+  }
+
+  return (
+    `Dạ, hiện tại em chưa tìm thấy thông tin chính xác cho câu hỏi này trong hệ thống dữ liệu của cửa hàng.\n\n` +
+    `Anh/chị vui lòng liên hệ trực tiếp qua Hotline/Zalo: **${storePhone || "của shop"}** để nhân viên hỗ trợ xử lý ngay nhé!`
+  );
 }
