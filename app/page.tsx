@@ -27,12 +27,12 @@ interface Message {
 }
 
 export default function ChatbotPage() {
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Cửa Hàng Của Bạn";
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Chatbot Hạ Tầng Mạng";
   const storeHotline = process.env.NEXT_PUBLIC_STORE_HOTLINE || "Hotline Hỗ Trợ IT";
   const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS || "Bộ Phận Hạ Tầng Mạng & Kỹ Thuật";
   const defaultWelcome =
     process.env.NEXT_PUBLIC_STORE_WELCOME ||
-    `Xin chào các bạn! 👋 Mình là trợ lý AI thông minh các vấn đề **Hạ tầng mạng** của **${storeName}**.\n\nMình luôn sẵn sàng hỗ trợ các vấn đề về Hạ tầng mạng:\n- 💻 **Máy tính**\n- 🖨️ **Máy in**\n- 📹 **Camera**\n- 🏷️ **Barcode**\n\nBạn đang gặp sự cố hay cần hỗ trợ vấn đề gì ạ?`;
+    `Xin chào các bạn! 👋 Mình là trợ lý AI thông minh các vấn đề **Hạ tầng mạng**.\n\nMình luôn sẵn sàng hỗ trợ các vấn đề về Hạ tầng mạng:\n- 💻 **Máy tính**\n- 🖨️ **Máy in**\n- 📹 **Camera**\n- 🏷️ **Barcode**\n\nBạn đang gặp sự cố hay cần hỗ trợ vấn đề gì ạ?`;
 
   const [messages, setMessages] = useState<Message[]>([
     {

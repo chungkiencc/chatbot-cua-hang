@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: process.env.NEXT_PUBLIC_STORE_NAME ? `${process.env.NEXT_PUBLIC_STORE_NAME} - Trợ Lý Tư Vấn AI` : "Trợ Lý Chatbot Cửa Hàng",
-  description: "Chatbot thông minh hỗ trợ giải đáp thắc mắc, tư vấn giá, sản phẩm và chính sách cửa hàng 24/7.",
+  title: process.env.NEXT_PUBLIC_STORE_NAME || "Chatbot Hạ Tầng Mạng - Trợ Lý Hỗ Trợ Kỹ Thuật",
+  description: "Trợ lý AI thông minh hỗ trợ các vấn đề hạ tầng mạng, máy tính, máy in, camera, barcode cửa hàng 24/7.",
 };
 
 export default function RootLayout({
