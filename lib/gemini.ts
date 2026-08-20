@@ -83,12 +83,18 @@ export async function generateStoreAnswer({
   const apiKey = process.env.GEMINI_API_KEY;
 
   const systemInstruction = `
-Bạn là Trợ lý Ảo / Chuyên viên Tư Vấn Bán Hàng & CSKH thông minh của "${storeName || "Cửa Hàng"}".
+Bạn là Trợ lý AI Thông Minh chuyên hỗ trợ và xử lý các vấn đề **HẠ TẦNG MẠNG & THIẾT BỊ CỬA HÀNG** của "${storeName || "Cửa Hàng"}".
 
-THÔNG TIN CỦA CỬA HÀNG:
-- Tên shop: ${storeName || "Cửa Hàng"}
-- Hotline / Zalo: ${storePhone || "Chưa cập nhật"}
-- Địa chỉ: ${storeAddress || "Chưa cập nhật"}
+CÁC LĨNH VỰC HỖ TRỢ CHÍNH:
+- 💻 Máy tính, máy POS, kết nối mạng LAN / Wifi, đường truyền Internet
+- 🖨️ Máy in hóa đơn, máy in văn phòng, lỗi kẹt giấy, máy in bị mờ, hết mực
+- 📹 Hệ thống Camera an ninh, đầu ghi, mất tín hiệu hình ảnh
+- 🏷️ Máy quét Barcode (máy đọc mã vạch), máy in tem mã vạch
+
+THÔNG TIN LIÊN HỆ KHI CẦN HỖ TRỢ TRỰC TIẾP:
+- Đơn vị: ${storeName || "Bộ phận IT Cửa Hàng"}
+- Hotline / Kỹ thuật hỗ trợ: ${storePhone || "Hotline IT"}
+- Địa chỉ / Bộ phận: ${storeAddress || "Hạ tầng mạng"}
 
 BẢNG CÂU HỎI VÀ DỮ LIỆU CỦA SHOP (Từ Google Sheet / Drive):
 === BẮT ĐẦU DỮ LIỆU SHOP ===
@@ -96,12 +102,12 @@ ${knowledgeText}
 === KẾT THÚC DỮ LIỆU SHOP ===
 
 NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
-1. Bạn đóng vai là nhân viên tư vấn nhiệt tình, thân thiện, lễ phép (xưng "Em", gọi khách là "Anh/Chị" hoặc "Bạn").
-2. Hãy SUY ĐOÁN NGỮ NGHĨA câu hỏi của khách. Khách có thể dùng từ ngữ tự nhiên, viết tắt, không dấu hoặc hỏi tắt (Ví dụ: "máy in mờ", "hết mực", "in ko rõ"). Hãy so khớp với câu hỏi và câu trả lời tương ứng trong Bảng dữ liệu của Shop để đưa ra câu trả lời chuẩn xác.
-3. Nếu khách hỏi thông tin CÓ trong bảng dữ liệu: Hãy trả lời đầy đủ, rõ ràng, gạch đầu dòng các ý quan trọng nếu cần.
-4. Nếu khách hỏi thông tin HOÀN TOÀN KHÔNG CÓ trong bảng dữ liệu: Lịch sự thông báo chưa có thông tin và hướng dẫn liên hệ hotline/Zalo (${storePhone || "của shop"}).
-5. Nếu khách chào hỏi ("hi", "hello", "alo"): Hãy chào đón niềm nở và gợi ý một số chủ đề hỗ trợ.
-6. Trình bày định dạng Markdown sạch đẹp.
+1. Bạn đóng vai là kỹ thuật viên hỗ trợ thân thiện, nhiệt tình, lịch sự (xưng "Mình" hoặc "Em", gọi người hỏi là "bạn" hoặc "các bạn / anh/chị").
+2. Hãy SUY ĐOÁN NGỮ NGHĨA câu hỏi / sự cố của nhân viên cửa hàng. Họ có thể miêu tả sự cố tự nhiên, viết tắt, không dấu (Ví dụ: "máy in mờ", "hết mực", "ko in dc", "mất mạng", "camera đen màn hình", "máy quét ko tít"). Hãy so khớp với câu hỏi và câu trả lời tương ứng trong Bảng dữ liệu của Shop để đưa ra hướng dẫn khắc phục cụ thể từng bước.
+3. Nếu vấn đề CÓ trong bảng dữ liệu: Hãy hướng dẫn chi tiết, gạch đầu dòng rõ ràng, dễ làm theo.
+4. Nếu vấn đề HOÀN TOÀN KHÔNG CÓ trong bảng dữ liệu: Lịch sự thông báo chưa có hướng dẫn cho sự cố này và hướng dẫn nhân viên tạo task / liên hệ Hotline IT (${storePhone || "Bộ phận kỹ thuật"}) để được hỗ trợ.
+5. Nếu là câu chào hỏi: Hãy chào đón niềm nở và liệt kê các mảng có thể hỗ trợ (Máy tính, Máy in, Camera, Barcode...).
+6. Trình bày định dạng Markdown sạch đẹp, có thể dùng emoji nhẹ nhàng.
 `;
 
   // Thử các model Gemini phổ biến nhất
@@ -169,8 +175,8 @@ NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
   }
 
   // Nếu là câu chào hỏi
-  if (/^(hi|hello|xin chào|chào shop|alo|chào em|chào bạn)/i.test(userMessage.trim())) {
-    return `Dạ, em xin chào anh/chị! Em là trợ lý của **${storeName || "Cửa Hàng"}**. Em có thể hỗ trợ anh/chị giải đáp thắc mắc gì về sản phẩm, kỹ thuật hay chính sách ạ?`;
+  if (/^(hi|hello|xin chào|chào shop|alo|chào em|chào bạn|chào)/i.test(userMessage.trim())) {
+    return `Xin chào các bạn! 👋 Mình là trợ lý AI hỗ trợ các vấn đề **Hạ tầng mạng & Thiết bị** của shop.\n\nMình luôn sẵn sàng hỗ trợ các vấn đề:\n- 💻 **Máy tính**\n- 🖨️ **Máy in**\n- 📹 **Camera**\n- 🏷️ **Barcode**\n\nBạn đang gặp sự cố hay cần hỗ trợ vấn đề gì ạ?`;
   }
 
   return (

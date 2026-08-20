@@ -28,11 +28,11 @@ interface Message {
 
 export default function ChatbotPage() {
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Cửa Hàng Của Bạn";
-  const storeHotline = process.env.NEXT_PUBLIC_STORE_HOTLINE || "0988.888.888";
-  const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS || "123 Đường Mua Sắm, Quận 1, TP. HCM";
+  const storeHotline = process.env.NEXT_PUBLIC_STORE_HOTLINE || "Hotline Hỗ Trợ IT";
+  const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS || "Bộ Phận Hạ Tầng Mạng & Kỹ Thuật";
   const defaultWelcome =
     process.env.NEXT_PUBLIC_STORE_WELCOME ||
-    `Xin chào quý khách! 👋 Em là trợ lý AI thông minh của **${storeName}**.\n\nEm luôn sẵn sàng hỗ trợ anh/chị tra cứu:\n- 🏷️ Bảng giá & Chi tiết sản phẩm\n- 🚚 Phí giao hàng & Thời gian nhận\n- 🔄 Chính sách đổi trả & Bảo hành\n- ⏰ Giờ mở cửa & Địa chỉ cửa hàng\n\nAnh/chị đang quan tâm thông tin gì ạ?`;
+    `Xin chào các bạn! 👋 Mình là trợ lý AI thông minh các vấn đề **Hạ tầng mạng** của **${storeName}**.\n\nMình luôn sẵn sàng hỗ trợ các vấn đề về Hạ tầng mạng:\n- 💻 **Máy tính**\n- 🖨️ **Máy in**\n- 📹 **Camera**\n- 🏷️ **Barcode**\n\nBạn đang gặp sự cố hay cần hỗ trợ vấn đề gì ạ?`;
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -58,13 +58,13 @@ export default function ChatbotPage() {
     error?: string;
   }>({
     source: "fallback_sample",
-    faqCount: 6,
+    faqCount: 4,
     lastUpdated: "",
     sampleSuggestions: [
-      "Địa chỉ cửa hàng ở đâu?",
-      "Chính sách đổi trả hàng như thế nào?",
-      "Phí ship giao hàng tính thế nào?",
-      "Cửa hàng mở cửa từ mấy giờ?",
+      "Máy in bị mờ",
+      "Máy tính không vào được mạng",
+      "Camera bị mất tín hiệu",
+      "Máy quét barcode không đọc mã",
     ],
     sheetConfigured: false,
     geminiConfigured: false,
@@ -209,7 +209,7 @@ export default function ChatbotPage() {
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-base sm:text-lg leading-tight">{storeName}</h1>
               <span className="text-[10px] bg-emerald-500/80 px-2 py-0.5 rounded-full uppercase tracking-wider font-semibold border border-white/20">
-                AI Assistant
+                IT & Hạ Tầng Mạng
               </span>
             </div>
             <p className="text-xs text-emerald-100 flex items-center gap-1.5 mt-0.5">
@@ -394,7 +394,7 @@ export default function ChatbotPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Nhập câu hỏi của bạn (VD: phí ship thế nào, đổi trả ra sao...)..."
+              placeholder="Nhập sự cố hoặc câu hỏi (VD: máy in bị mờ, máy tính mất mạng, camera offline...)..."
               disabled={loading}
               className="w-full pl-4 pr-10 py-2.5 sm:py-3 bg-slate-100/80 focus:bg-white text-sm rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition disabled:opacity-50 text-slate-800 placeholder:text-slate-400"
             />
