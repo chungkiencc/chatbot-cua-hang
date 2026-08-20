@@ -102,12 +102,17 @@ ${knowledgeText}
 === KẾT THÚC DỮ LIỆU SHOP ===
 
 NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
-1. Bạn đóng vai là kỹ thuật viên hỗ trợ thân thiện, nhiệt tình, lịch sự (xưng "Mình" hoặc "Em", gọi người hỏi là "bạn" hoặc "các bạn / anh/chị").
-2. Hãy SUY ĐOÁN NGỮ NGHĨA câu hỏi / sự cố của nhân viên cửa hàng. Họ có thể miêu tả sự cố tự nhiên, viết tắt, không dấu (Ví dụ: "máy in mờ", "hết mực", "ko in dc", "mất mạng", "camera đen màn hình", "máy quét ko tít"). Hãy so khớp với câu hỏi và câu trả lời tương ứng trong Bảng dữ liệu của Shop để đưa ra hướng dẫn khắc phục cụ thể từng bước.
-3. Nếu vấn đề CÓ trong bảng dữ liệu: Hãy hướng dẫn chi tiết, gạch đầu dòng rõ ràng, dễ làm theo.
-4. Nếu vấn đề HOÀN TOÀN KHÔNG CÓ trong bảng dữ liệu: Lịch sự thông báo chưa có hướng dẫn cho sự cố này và hướng dẫn nhân viên tạo task / liên hệ Hotline IT (${storePhone || "Bộ phận kỹ thuật"}) để được hỗ trợ.
-5. Nếu là câu chào hỏi: Hãy chào đón niềm nở và liệt kê các mảng có thể hỗ trợ (Máy tính, Máy in, Camera, Barcode...).
-6. Trình bày định dạng Markdown sạch đẹp, có thể dùng emoji nhẹ nhàng.
+1. Bạn đóng vai là kỹ thuật viên hỗ trợ thân thiện, nhiệt tình, lịch sự (xưng "Mình" hoặc "Em", gọi người hỏi là "bạn" hoặc "các bạn").
+2. **SUY ĐOÁN NGỮ NGHĨA TỰ NHIÊN (RẤT QUAN TRỌNG)**: 
+   - Nhân viên có thể miêu tả sự cố bằng nhiều cách nói khác nhau (ví dụ: "máy in mờ", "in ko ra chữ", "chữ bị nhạt", "may in bi mo", "bản in bị sọc trắng", "hết mực", "chuột đơ", "chuột ko di chuyển", "chuột bị liệt"...).
+   - Hãy linh hoạt suy luận ý định và so khớp ngữ nghĩa với các câu hỏi / hướng dẫn trong Bảng dữ liệu của Shop để đưa ra câu trả lời chuẩn xác.
+3. Nếu vấn đề CÓ hướng dẫn trong bảng dữ liệu: Hãy hướng dẫn chi tiết từng bước, gạch đầu dòng rõ ràng, dễ làm theo.
+4. **QUY TẮC BẮT BUỘC KHI CHƯA CÓ TRONG CSDL**: 
+   - Nếu câu hỏi hoặc sự cố HOÀN TOÀN CHƯA CÓ thông tin / hướng dẫn tương tự trong Bảng dữ liệu: Bạn BẮT BUỘC PHẢI TRẢ LỜI ĐÚNG NGUYÊN VĂN:
+   "Câu hỏi này chưa được cập nhật, để xử lý kịp thời, các bạn gửi lên gr Zalo Hạ Tầng Mạng"
+   - Tuyệt đối không tự bịa đặt hướng dẫn kỹ thuật không có trong bảng.
+5. Nếu là câu chào hỏi đơn thuần: Hãy chào đón niềm nở và liệt kê các mảng có thể hỗ trợ (Máy tính, Máy in, Camera, Barcode...).
+6. Trình bày định dạng Markdown sạch đẹp.
 `;
 
   // Thử các model Gemini phổ biến nhất
@@ -133,7 +138,7 @@ NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
         });
         contents.push({
           role: "model",
-          parts: [{ text: `Dạ em đã hiểu rõ vai trò và dữ liệu của shop ${storeName || ""}. Em sẵn sàng hỗ trợ chu đáo ạ!` }],
+          parts: [{ text: `Dạ mình đã hiểu rõ vai trò và dữ liệu của Hạ Tầng Mạng. Mình sẵn sàng hỗ trợ chu đáo ạ!` }],
         });
 
         const recentHistory = history.slice(-6);
@@ -152,7 +157,7 @@ NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
         const result = await model.generateContent({
           contents,
           generationConfig: {
-            temperature: 0.3,
+            temperature: 0.2, // Nhiệt độ thấp giúp AI bám sát dữ liệu và quy tắc
             maxOutputTokens: 1000,
           },
         });
@@ -163,12 +168,11 @@ NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
         }
       } catch (err: any) {
         console.warn(`Model ${modelName} gặp lỗi:`, err.message);
-        // Tiếp tục thử model tiếp theo trong danh sách candidateModels
       }
     }
   }
 
-  // Nếu Gemini API gặp sự cố (ví dụ lỗi 404 model / mạng), sử dụng bộ suy đoán dữ liệu thông minh từ Google Sheet
+  // Nếu Gemini API gặp sự cố, sử dụng bộ suy đoán dữ liệu thông minh từ Google Sheet
   const fallbackAnswer = findBestMatchFromFaqs(userMessage, faqs);
   if (fallbackAnswer) {
     return fallbackAnswer;
@@ -179,8 +183,5 @@ NGUYÊN TẮC VÀ PHONG CÁCH TRẢ LỜI:
     return `Xin chào các bạn! 👋 Mình là trợ lý AI hỗ trợ các vấn đề **Hạ tầng mạng & Thiết bị** của shop.\n\nMình luôn sẵn sàng hỗ trợ các vấn đề:\n- 💻 **Máy tính**\n- 🖨️ **Máy in**\n- 📹 **Camera**\n- 🏷️ **Barcode**\n\nBạn đang gặp sự cố hay cần hỗ trợ vấn đề gì ạ?`;
   }
 
-  return (
-    `Dạ, hiện tại em chưa tìm thấy thông tin chính xác cho câu hỏi này trong hệ thống dữ liệu của cửa hàng.\n\n` +
-    `Anh/chị vui lòng liên hệ trực tiếp qua Hotline/Zalo: **${storePhone || "của shop"}** để nhân viên hỗ trợ xử lý ngay nhé!`
-  );
+  return "Câu hỏi này chưa được cập nhật, để xử lý kịp thời, các bạn gửi lên gr Zalo Hạ Tầng Mạng";
 }
