@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStoreKnowledgeBase } from "@/lib/google-sheets";
-import { generateStoreAnswer, ChatMessage } from "@/lib/gemini";
+import { matchFaqFromSheet } from "@/lib/matcher";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { message, history = [] } = body;
+    const { message } = body;
 
     if (!message || typeof message !== "string" || !message.trim()) {
       return NextResponse.json(
@@ -14,23 +16,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Lấy dữ liệu FAQ từ Google Sheet / Cache
+    // 1. Lấy dữ liệu FAQ trực tiếp từ Google Sheet (cache ngắn 5s, không dính cache Next.js)
     const sheetData = await getStoreKnowledgeBase();
 
-    const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Cửa Hàng";
-    const storePhone = process.env.NEXT_PUBLIC_STORE_HOTLINE || "Hotline Cửa Hàng";
-    const storeAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS || "Địa Chỉ Cửa Hàng";
-
-    // 2. Gọi Gemini AI xử lý và so khớp ngữ nghĩa (kèm fallback thông minh từ Sheet)
-    const answer = await generateStoreAnswer({
-      userMessage: message.trim(),
-      history: history as ChatMessage[],
-      knowledgeText: sheetData.rawText,
-      faqs: sheetData.faqs,
-      storeName,
-      storePhone,
-      storeAddress,
-    });
+    // 2. So khớp trực tiếp đúng hoặc gần đúng với câu hỏi trên Google Sheet (phản hồi tức thì)
+    const answer = matchFaqFromSheet(message.trim(), sheetData.faqs);
 
     return NextResponse.json({
       answer,

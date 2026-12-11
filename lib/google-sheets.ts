@@ -19,7 +19,7 @@ export interface SheetDataResult {
 // In-memory cache
 let cachedData: SheetDataResult | null = null;
 let lastFetchTime = 0;
-const CACHE_TTL_MS = 30 * 1000; // Cache 30 giây
+const CACHE_TTL_MS = 5 * 1000; // Cache 5 giây để cập nhật Google Sheet gần như tức thì
 
 export const DEFAULT_SAMPLE_FAQS: FAQItem[] = [
   {
@@ -159,7 +159,7 @@ export async function getStoreKnowledgeBase(forceRefresh = false): Promise<Sheet
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
       },
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
 
     if (!response.ok) {
